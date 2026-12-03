@@ -1,6 +1,6 @@
 # Contributing
 
-This is the ESP32 firmware library that runs on MEO 3 devices. It's one of five independent repos in the MEO 3 workspace (`meo-edge` edge service, `meo-cloud`, this library, `meo-dist` packaging, `node-red-meo` Node-RED fork) — see the workspace-level `AGENTS.md` for how they fit together.
+This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four independent repos in the MEO 3 workspace (`meo-edge` edge service, `meo-cloud`, this library, `meo` packaging) — see the workspace-level `AGENTS.md` for how they fit together.
 
 ## Repo layout
 
