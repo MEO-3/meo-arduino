@@ -1,6 +1,6 @@
 # Contributing
 
-This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four independent repos in the MEO 3 workspace (`meo-edge` edge service, `meo-cloud`, this library, `meo` packaging) — see the workspace-level `AGENTS.md` for how they fit together.
+This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four independent repos in the MEO 3 workspace (`meo-edge` edge service, `meo-cloud`, this library, `meo` packaging); commit in each separately.
 
 ## Repo layout
 
@@ -13,7 +13,7 @@ This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four 
   - `storage/` — persisted Wi-Fi credentials (`MeoStorage`)
 - `src/<project>/main.cpp` — dev sketches (`devkit-test`, `thingcube`), one PlatformIO env each
 - `examples/` — sketches shipped with the library for end users
-- `docs/key_concepts.md` — user-facing mental model and API reference
+- `docs/specs/specs__lib_api.md` — library API
 
 ## Build, flash, monitor
 

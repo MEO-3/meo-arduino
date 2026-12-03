@@ -2,6 +2,14 @@
 
 MEO 3 Arduino is an ESP32 firmware library for MEO 3 devices. It handles BLE provisioning against the MEO edge so a device can join Wi-Fi and report what it can do, without the sketch touching MQTT or BLE directly.
 
+## Contents
+
+- [What it does](#what-it-does)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Examples](#examples)
+- [Docs](#docs)
+
 ## What it does
 
 - Advertises BLE provisioning and walks the MEO provisioning GATT contract
@@ -39,27 +47,6 @@ void loop() {
 }
 ```
 
-## API
-
-- `MeoDevice()` / `MeoDevice(model)`
-- `setDeviceInfo(model, manufacturer)`, `setFirmwareVersion(version)`
-- `addCap(key, type, onWrite, onRead)` — declare a cap by key and type (`MEO_CAP_*`); call before `begin()`
-- `sendEvent(key, value)` — push a cap's value (reading or event) to the edge
-- `beginWifi(ssid, pass)` — bypass BLE provisioning for local development
-- `begin()` — init storage/BLE/provisioning, connect if already provisioned
-- `loop()` — drive provisioning, detect Wi-Fi connect, stop BLE once online
-- `isProvisioned()`, `isWifiConnected()`, `isMqttConnected()`
-
-See `docs/key_concepts.md` for handler rules and the wire format.
-
-## Provisioning
-
-The device advertises the MEO provisioning service when Wi-Fi is missing. The full GATT contract (characteristics, payload formats, status states) is shared with the edge and documented once, in `meo-edge/docs/firmware_development_guide.md` — that file is the source of truth, not this README.
-
-## Capabilities
-
-A device defines its own caps by key (`[a-z0-9_]{1,32}`, max 16), gives each a type (`MEO_CAP_*`, `MEO_CAP_GENERIC` when none fits) and reports them during provisioning. Every cap can be read, written and sent as an event, with `int16` values (decimals x100). Changing the cap list requires re-provisioning.
-
 ## Examples
 
 - `examples/01_blink_command`
@@ -68,5 +55,5 @@ A device defines its own caps by key (`[a-z0-9_]{1,32}`, max 16), gives each a t
 
 ## Docs
 
-- `docs/key_concepts.md` — beginner mental model and full API reference
-- `meo-edge/docs/firmware_development_guide.md` — authoritative BLE provisioning contract
+- [docs/specs/specs__lib_api.md](docs/specs/specs__lib_api.md) — library API
+- [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) — how to contribute
