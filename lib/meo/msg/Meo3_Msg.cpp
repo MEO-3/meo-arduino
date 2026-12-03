@@ -1,4 +1,5 @@
 #include "Meo3_Msg.h"
+#include "../Meo3_CapType.h"
 #include "Meo3_MsgErr.h"
 #include <string.h>
 
@@ -111,7 +112,8 @@ void MeoMsg::_handleMessage(const uint8_t *payload, unsigned int length) {
         _replyErr(seq, MEO_ERR_HANDLE_FAILED);
         return;
     }
-    cap.last = value;
+    // A trigger is an action, not a state: it reads back 0 once it has fired.
+    cap.last = cap.type == (uint8_t)MeoCap::Trigger ? 0 : value;
     _replyOk(seq, value);
 }
 

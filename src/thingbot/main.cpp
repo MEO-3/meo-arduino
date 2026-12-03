@@ -15,7 +15,8 @@ enum {
     LED_1,
     BUTTON = LED_1 + LED_COUNT,
     TEMP,
-    HUMID
+    HUMID,
+    BEEP
 };
 
 // Write handlers are plain function pointers, so each motor, servo and LED gets its own instance.
@@ -29,6 +30,15 @@ template <uint8_t I> static bool writeServo(int16_t v) {
 
 template <uint8_t I> static bool writeLed(int16_t v) {
     return pcaLed(I, v);
+}
+
+// Trigger: 1 fires one beep at the buzzer's volume.
+static bool writeBeep(int16_t v) {
+    if (v != 1) {
+        return false;
+    }
+    pcaBeep();
+    return true;
 }
 
 static const unsigned long DEBOUNCE_MS = 30;
@@ -104,7 +114,8 @@ void setup() {
         .withCap(MeoCap::Brightness, writeLed<1>)
         .withCap(MeoCap::Button)
         .withCap(MeoCap::Temperature, nullptr, readTemp)
-        .withCap(MeoCap::Humidity, nullptr, readHumid);
+        .withCap(MeoCap::Humidity, nullptr, readHumid)
+        .withCap(MeoCap::Trigger, writeBeep);
 
     pcaBegin();
     pinMode(SW_PIN, INPUT_PULLUP);
@@ -124,6 +135,7 @@ void setup() {
 
 void loop() {
     meo.loop();
+    pcaLoop();
 
     // Stop the motors when the link to the edge drops, so the robot doesn't drive on unattended.
     // Wi-Fi loss shows up within seconds; a silent broker loss only after the MQTT keepalive.

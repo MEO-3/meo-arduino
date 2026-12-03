@@ -8,6 +8,7 @@ enum class MeoCap : uint8_t {
     Generic = 0,
     Switch = 1,
     Button = 2,
+    Trigger = 3,
 
     // Light
     Brightness = 10,

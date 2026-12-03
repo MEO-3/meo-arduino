@@ -38,12 +38,32 @@ bool pcaServo(uint8_t idx, int16_t angle) {
     return true;
 }
 
+static const unsigned long BEEP_MS = 200;
+
+static int16_t buzzerVolume = 50;
+static unsigned long beepStart = 0;
+static bool beeping = false;
+
 bool pcaBuzzer(int16_t volume) {
     if (volume < 0 || volume > 100) {
         return false;
     }
-    pwm.setPWM(BUZZER_CH, 0, percentToDuty(volume));
+    buzzerVolume = volume;
     return true;
+}
+
+void pcaBeep() {
+    pwm.setPWM(BUZZER_CH, 0, percentToDuty(buzzerVolume));
+    beepStart = millis();
+    beeping = true;
+}
+
+void pcaLoop() {
+    // Ended from the loop rather than with delay(), so a beep never stalls MQTT or the button.
+    if (beeping && millis() - beepStart >= BEEP_MS) {
+        pwm.setPWM(BUZZER_CH, 0, 0);
+        beeping = false;
+    }
 }
 
 bool pcaLed(uint8_t idx, int16_t brightness) {
