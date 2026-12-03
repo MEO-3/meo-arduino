@@ -10,7 +10,10 @@
 // How often to sample temperature + humidity (ms); the DHT11 refreshes every ~2s
 #define READING_INTERVAL_MS 2000
 
-MeoDevice meo("MEO Test Device");
+MeoDevice meo;
+
+// Cap indexes, in withCap() order
+enum { LED, TEMP, HUMID };
 static DHT dht(DHT11_PIN, DHT11);
 
 // Blink LED n times at the given on/off period (ms)
@@ -23,14 +26,14 @@ static void blinkLed(int times, int periodMs) {
     }
 }
 
-// "led" write handler: 0 = off, anything else = on
+// Switch write handler: 0 = off, anything else = on
 static bool handleLed(int16_t value) {
     digitalWrite(LED_PIN, value ? LOW : HIGH);
     return true;
 }
 
-// "temp" read handler, °C x100. The DHT11 drops reads routinely and the reply
-// frame has no "no value" encoding, so hold the last good sample.
+// Temperature read handler, °C x100. The DHT11 drops reads routinely and the reply
+// has no "no value" encoding, so hold the last good sample.
 static int16_t readTemperature() {
     static int16_t last = 0;
     float v = dht.readTemperature();
@@ -40,7 +43,7 @@ static int16_t readTemperature() {
     return last;
 }
 
-// "humid" read handler, %RH x100; same last-good hold as temp
+// Humidity read handler, %RH x100; same last-good hold as temperature
 static int16_t readHumidity() {
     static int16_t last = 0;
     float v = dht.readHumidity();
@@ -61,10 +64,11 @@ void setup() {
     Serial.println("\n=== MEO Provisioning + Messaging Test ===");
 
     // Caps declared before begin() — the edge reads them off the BLE
-    // capability characteristic during provisioning. idx = declaration order.
-    meo.addCap("led", MEO_CAP_SWITCH, handleLed);
-    meo.addCap("temp", MEO_CAP_TEMPERATURE, nullptr, readTemperature);
-    meo.addCap("humid", MEO_CAP_HUMIDITY, nullptr, readHumidity);
+    // capability characteristic during provisioning.
+    meo.withModel("MEO Test Device")
+        .withCap(MeoCap::Switch, handleLed)
+        .withCap(MeoCap::Temperature, nullptr, readTemperature)
+        .withCap(MeoCap::Humidity, nullptr, readHumidity);
 
     bool ok = meo.begin();
     if (!ok) {
@@ -93,7 +97,7 @@ void loop() {
     }
 
     // First time we reach provisioned state; from here the LED belongs to
-    // "led" writes
+    // switch writes
     static bool announced = false;
     if (!announced) {
         announced = true;
@@ -109,10 +113,10 @@ void loop() {
         lastReadingAt = millis();
         int16_t t = readTemperature();
         int16_t h = readHumidity();
-        if (t != pushedT && meo.sendEvent("temp", t)) {
+        if (t != pushedT && meo.sendEvent(TEMP, t)) {
             pushedT = t;
         }
-        if (h != pushedH && meo.sendEvent("humid", h)) {
+        if (h != pushedH && meo.sendEvent(HUMID, h)) {
             pushedH = h;
         }
     }

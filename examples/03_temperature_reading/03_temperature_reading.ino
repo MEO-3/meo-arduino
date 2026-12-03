@@ -4,7 +4,7 @@
 
 #include <Meo3.h>
 
-MeoDevice meo("Temperature Sensor");
+MeoDevice meo;
 
 // Fake sensor, °C x100.
 static int16_t readTemperature() {
@@ -12,8 +12,9 @@ static int16_t readTemperature() {
 }
 
 void setup() {
-  meo.addCap("temperature", MEO_CAP_TEMPERATURE, nullptr, readTemperature);
-  meo.begin();
+  meo.withModel("Temperature Sensor")
+     .withCap(MeoCap::Temperature, nullptr, readTemperature)
+     .begin();
 }
 
 void loop() {
@@ -22,6 +23,6 @@ void loop() {
   static unsigned long last = 0;
   if (millis() - last > 5000) {
     last = millis();
-    meo.sendEvent("temperature", readTemperature());
+    meo.sendEvent(0, readTemperature());
   }
 }

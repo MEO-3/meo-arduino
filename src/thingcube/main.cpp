@@ -9,6 +9,9 @@
 
 MeoDevice meo;
 
+// Cap indexes, in withCap() order
+enum { TEMP, HUMID };
+
 // Read handlers for the edge's reads; values are x100 (23.45 °C -> 2345).
 static int16_t readTemp() {
     return (int16_t)lroundf(dhtTemperature() * 100);
@@ -22,13 +25,12 @@ void setup() {
     Serial.begin(115200);
     delay(500); // let USB CDC enumerate before the first print
 
-    meo.setDeviceInfo("ThingCube", "MEO");
-    meo.setFirmwareVersion("1.0.0");
-
     // Must happen before begin(): the BLE capability characteristic is built
     // from the declared set.
-    meo.addCap("temp", MEO_CAP_TEMPERATURE, nullptr, readTemp);
-    meo.addCap("humid", MEO_CAP_HUMIDITY, nullptr, readHumid);
+    meo.withModel("ThingCube")
+        .withFwVersion("1.0.0")
+        .withCap(MeoCap::Temperature, nullptr, readTemp)
+        .withCap(MeoCap::Humidity, nullptr, readHumid);
 
     // One shared bus for the MPU6050 and the OLED.
     Wire.begin(SDA_PIN, SCL_PIN);
@@ -85,10 +87,10 @@ void loop() {
     // quantises to 1C / 1%RH, so a steady sensor yields identical bits. A push
     // that fails while offline leaves the marker alone, so it retries next tick.
     static float pushedT = NAN, pushedH = NAN;
-    if (t != pushedT && meo.sendEvent("temp", (int16_t)lroundf(t * 100))) {
+    if (t != pushedT && meo.sendEvent(TEMP, (int16_t)lroundf(t * 100))) {
         pushedT = t;
     }
-    if (h != pushedH && meo.sendEvent("humid", (int16_t)lroundf(h * 100))) {
+    if (h != pushedH && meo.sendEvent(HUMID, (int16_t)lroundf(h * 100))) {
         pushedH = h;
     }
 

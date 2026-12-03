@@ -13,7 +13,7 @@ MEO 3 Arduino is an ESP32 firmware library for MEO 3 devices. It handles BLE pro
 ## What it does
 
 - Advertises BLE provisioning and walks the MEO provisioning GATT contract
-- Connects to Wi-Fi once the edge writes credentials (or via `beginWifi()` for local development)
+- Connects to Wi-Fi once the edge writes credentials (or via `withWifi()` for local development)
 - Uses the board MAC as the stable device identity — no device IDs or MQTT credentials to configure
 - Reports device model, firmware version, and declared capabilities to the edge during provisioning
 
@@ -21,14 +21,17 @@ MEO 3 Arduino is an ESP32 firmware library for MEO 3 devices. It handles BLE pro
 
 - Open the library in PlatformIO (or Arduino IDE)
 - `#include <Meo3.h>`
-- Give your device a name and declare its capabilities
+- Give your device a model and declare its capabilities
 
 ## Quick start
 
 ```cpp
 #include <Meo3.h>
 
-MeoDevice meo("Classroom Weather Station");
+MeoDevice meo;
+
+// Cap indexes, in withCap() order
+enum { TEMP, MOTOR };
 
 int16_t readTemp() { return 2345; }            // 23.45 °C, values are x100
 bool setMotor(int16_t speed) { /* ... */ return true; }
@@ -36,10 +39,10 @@ bool setMotor(int16_t speed) { /* ... */ return true; }
 void setup() {
   // Declare caps before begin() — the edge reads them off the BLE
   // capability characteristic during provisioning.
-  meo.addCap("temp", MEO_CAP_TEMPERATURE, nullptr, readTemp);
-  meo.addCap("motor", MEO_CAP_GENERIC, setMotor);
-
-  meo.begin();
+  meo.withModel("Classroom Weather Station")
+     .withCap(MeoCap::Temperature, nullptr, readTemp)
+     .withCap(MeoCap::Generic, setMotor)
+     .begin();
 }
 
 void loop() {

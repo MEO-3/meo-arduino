@@ -3,6 +3,7 @@
 #include "../Meo3_Logger.h"
 #include "../mqtt/Meo3_Mqtt.h"
 #include <Arduino.h>
+#include <ArduinoJson.h>
 
 class MeoMsg {
   public:
@@ -11,12 +12,9 @@ class MeoMsg {
 
     static const uint8_t MEO_MAX_CAPS = 16;
 
-    int addCap(const char *key, uint8_t type, MeoWriteHandler onWrite, MeoReadHandler onRead);
+    void addCap(uint8_t type, MeoWriteHandler onWrite, MeoReadHandler onRead);
     uint8_t capCount() const {
         return _capCount;
-    }
-    const char *capKey(uint8_t idx) const {
-        return idx < _capCount ? _caps[idx].key : nullptr;
     }
     uint8_t capType(uint8_t idx) const {
         return idx < _capCount ? _caps[idx].type : 0;
@@ -26,13 +24,12 @@ class MeoMsg {
     void loop();
 
     bool isConnected();
-    bool sendEvent(const char *key, int16_t value);
+    bool sendEvent(uint8_t idx, int16_t value);
 
   private:
     static const uint32_t RECONNECT_INTERVAL_MS = 5000;
 
     struct Cap {
-        const char *key;
         uint8_t type;
         MeoWriteHandler onWrite;
         MeoReadHandler onRead;
@@ -41,8 +38,9 @@ class MeoMsg {
 
     MeoMqttClient *_mqtt = nullptr;
 
-    char _topicDown[40] = {0};
-    char _topicUp[40] = {0};
+    char _topicReq[40] = {0};
+    char _topicRes[40] = {0};
+    char _topicEvent[40] = {0};
 
     Cap _caps[MEO_MAX_CAPS];
     uint8_t _capCount = 0;
@@ -52,6 +50,8 @@ class MeoMsg {
 
     static void _onMessageStatic(const char *topic, const uint8_t *payload, unsigned int length,
                                  void *ctx);
-    void _handleFrame(const uint8_t *payload, unsigned int length);
-    bool _send(uint8_t type, uint8_t seq, uint8_t idx, int16_t value);
+    void _handleMessage(const uint8_t *payload, unsigned int length);
+    bool _replyOk(uint32_t seq, int16_t value);
+    bool _replyErr(uint32_t seq, uint8_t code);
+    bool _publish(const char *topic, const JsonDocument &doc);
 };

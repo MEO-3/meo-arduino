@@ -3,52 +3,45 @@
 #include <stdarg.h>
 #include <string.h>
 
-MeoDevice::MeoDevice()
-    : _model("MEO Device"), _manufacturer("ThingEdu"), _fwVersion("0.0.0"), _wifiSsid(nullptr),
-      _wifiPass(nullptr) {}
-
-MeoDevice::MeoDevice(const char *model)
-    : _model(model && model[0] ? model : "MEO Device"), _manufacturer("ThingEdu"),
-      _fwVersion("0.0.0"), _wifiSsid(nullptr), _wifiPass(nullptr) {}
-
-void MeoDevice::setDeviceInfo(const char *model, const char *manufacturer) {
+MeoDevice &MeoDevice::withModel(const char *model) {
     if (model && model[0])
         _model = model;
-    _manufacturer = manufacturer;
+    return *this;
 }
 
-void MeoDevice::setFirmwareVersion(const char *version) {
+MeoDevice &MeoDevice::withFwVersion(const char *version) {
     if (version && version[0])
         _fwVersion = version;
+    return *this;
 }
 
-int MeoDevice::addCap(const char *key, uint8_t type, MeoMsg::MeoWriteHandler onWrite,
-                      MeoMsg::MeoReadHandler onRead) {
-    return _msg.addCap(key, type, onWrite, onRead);
+MeoDevice &MeoDevice::withCap(MeoCap type, MeoMsg::MeoWriteHandler onWrite,
+                              MeoMsg::MeoReadHandler onRead) {
+    _msg.addCap((uint8_t)type, onWrite, onRead);
+    return *this;
+}
+
+MeoDevice &MeoDevice::withWifi(const char *ssid, const char *pass) {
+    _wifiSsid = ssid;
+    _wifiPass = pass;
+    return *this;
+}
+
+MeoDevice &MeoDevice::withBroker(const char *host, uint16_t port) {
+    _brokerHostOverride = host;
+    _brokerPortOverride = port;
+    return *this;
 }
 
 size_t MeoDevice::buildCapabilityPayload(char *out, size_t cap) const {
     if (!out || cap == 0)
         return 0;
 
-    int n = snprintf(out, cap, "{\"model\":\"%s\",\"fw\":\"%s\",\"caps\":[", _model ? _model : "",
-                     _fwVersion ? _fwVersion : "");
+    int n = snprintf(out, cap, "{\"macAddr\":\"%s\",\"model\":\"%s\",\"fwVersion\":\"%s\",\"caps\":[",
+                     _deviceId.c_str(), _model, _fwVersion);
     if (n < 0 || (size_t)n >= cap)
         return 0;
     size_t len = (size_t)n;
-
-    for (uint8_t i = 0; i < _msg.capCount(); ++i) {
-        int m = snprintf(out + len, cap - len, "%s\"%s\"", i == 0 ? "" : ",", _msg.capKey(i));
-        if (m < 0 || len + (size_t)m >= cap)
-            return 0;
-        len += (size_t)m;
-    }
-
-    // Types run parallel to caps, so an edge that predates them still reads the keys.
-    int t = snprintf(out + len, cap - len, "],\"types\":[");
-    if (t < 0 || len + (size_t)t >= cap)
-        return 0;
-    len += (size_t)t;
 
     for (uint8_t i = 0; i < _msg.capCount(); ++i) {
         int m = snprintf(out + len, cap - len, "%s%u", i == 0 ? "" : ",", _msg.capType(i));
@@ -57,37 +50,14 @@ size_t MeoDevice::buildCapabilityPayload(char *out, size_t cap) const {
         len += (size_t)m;
     }
 
-    t = snprintf(out + len, cap - len, "]}");
+    int t = snprintf(out + len, cap - len, "]}");
     if (t < 0 || len + (size_t)t >= cap)
         return 0;
     return len + (size_t)t;
 }
 
-bool MeoDevice::sendEvent(const char *key, int16_t value) {
-    return _msg.sendEvent(key, value);
-}
-
-void MeoDevice::setBroker(const char *host, uint16_t port) {
-    _brokerHostOverride = host;
-    _brokerPortOverride = port;
-}
-
-void MeoDevice::beginWifi(const char *ssid, const char *pass) {
-    _wifiSsid = ssid;
-    _wifiPass = pass;
-    logi("DEVICE", "Connecting WiFi SSID=%s", ssid ? ssid : "");
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(_wifiSsid, _wifiPass);
-    uint32_t start = millis();
-    while (WiFi.status() != WL_CONNECTED && (millis() - start) < 15000) {
-        delay(100);
-    }
-    _wifiReady = (WiFi.status() == WL_CONNECTED);
-    if (_wifiReady) {
-        logi("DEVICE", "WiFi connected");
-    } else {
-        loge("DEVICE", "WiFi failed");
-    }
+bool MeoDevice::sendEvent(uint8_t idx, int16_t value) {
+    return _msg.sendEvent(idx, value);
 }
 
 bool MeoDevice::begin() {
@@ -103,11 +73,14 @@ bool MeoDevice::begin() {
         return false;
     }
 
+    // The capability report carries the MAC, so read it first
+    _ensureMacIdentity();
+
     // 512 B is the BLE attribute max; an oversized report is served empty, so the
     // edge provisions the device with no caps.
     char capPayload[513];
     if (buildCapabilityPayload(capPayload, sizeof(capPayload)) == 0) {
-        loge("DEVICE", "Cap report over 512 B; shorten cap keys");
+        loge("DEVICE", "Cap report over 512 B; shorten the model name");
         capPayload[0] = '\0';
     }
     _prov.setCapabilities(capPayload);
@@ -117,12 +90,7 @@ bool MeoDevice::begin() {
         return false;
     }
 
-    // If Wi-Fi wasn't pre-set via beginWifi(), try stored credentials
-    if (!_wifiReady) {
-        _wifiReady = _tryConnectStoredWifi();
-    }
-
-    _ensureMacIdentity();
+    _wifiReady = _connectWifi();
 
     if (_wifiReady) {
         _prov.setProvisionState("connected");
@@ -162,7 +130,7 @@ void MeoDevice::loop() {
 }
 
 // Wire the MQTT transport + messaging once Wi-Fi is up. Broker comes from the
-// setBroker() override (development) or storage, written during BLE
+// withBroker() override (development) or storage, written during BLE
 // provisioning. Missing broker info leaves messaging off — the device still
 // runs, so a re-provision can fix it.
 void MeoDevice::_startMsg() {
@@ -172,7 +140,7 @@ void MeoDevice::_startMsg() {
     uint16_t port = _brokerPortOverride;
     if (!host) {
         if (!_storage.loadString("mq_host", _storedBrokerHost) || _storedBrokerHost.empty()) {
-            logw("DEVICE", "No broker info stored; messaging disabled (re-provision or setBroker)");
+            logw("DEVICE", "No broker info stored; messaging disabled (re-provision or withBroker)");
             return;
         }
         host = _storedBrokerHost.c_str();
@@ -194,16 +162,20 @@ bool MeoDevice::isProvisioned() const {
     return _wifiReady && _deviceId.length() > 0;
 }
 
-bool MeoDevice::_tryConnectStoredWifi() {
-    if (_wifiSsid && _wifiPass)
-        return false; // caller already set credentials via beginWifi()
-
+// Connect with the withWifi() credentials, else the ones stored by BLE provisioning.
+// Blocks up to 15 s; false if there are no credentials or the connect times out.
+bool MeoDevice::_connectWifi() {
     std::string ssid, pass;
-    if (!_storage.loadString("wifi_ssid", ssid) || ssid.empty())
+    if (_wifiSsid) {
+        ssid = _wifiSsid;
+        pass = _wifiPass ? _wifiPass : "";
+    } else if (!_storage.loadString("wifi_ssid", ssid) || ssid.empty()) {
         return false;
-    _storage.loadString("wifi_pass", pass);
+    } else {
+        _storage.loadString("wifi_pass", pass);
+    }
 
-    logi("DEVICE", "Connecting stored WiFi SSID=%s", ssid.c_str());
+    logi("DEVICE", "Connecting WiFi SSID=%s", ssid.c_str());
     WiFi.mode(WIFI_STA);
     WiFi.begin(ssid.c_str(), pass.c_str());
     uint32_t start = millis();
@@ -212,9 +184,9 @@ bool MeoDevice::_tryConnectStoredWifi() {
     }
     bool connected = (WiFi.status() == WL_CONNECTED);
     if (connected) {
-        logi("DEVICE", "Stored WiFi connected");
+        logi("DEVICE", "WiFi connected");
     } else {
-        logw("DEVICE", "Stored WiFi failed");
+        logw("DEVICE", "WiFi failed");
     }
     return connected;
 }

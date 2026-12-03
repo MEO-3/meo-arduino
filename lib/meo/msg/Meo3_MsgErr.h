@@ -1,6 +1,6 @@
 #pragma once
 
-// Device range (1–99) of the edge's MeoErr.java; sent in ERR frames. 0 = generic.
+// Error codes sent in error replies; see the edge's specs__edge_mqtt.md
 
 #define MEO_ERR_BAD_REQUEST 1
 #define MEO_ERR_UNKNOWN_CAP 2

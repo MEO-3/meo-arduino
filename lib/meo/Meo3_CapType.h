@@ -1,11 +1,14 @@
 #pragma once
 
-#define MEO_CAP_GENERIC 0
-#define MEO_CAP_SWITCH 1
+#include <stdint.h>
 
-#define MEO_CAP_BRIGHTNESS 2
-#define MEO_CAP_HUE 3
-#define MEO_CAP_SATURATION 4
-
-#define MEO_CAP_TEMPERATURE 5
-#define MEO_CAP_HUMIDITY 6
+// Capability type; numbers match the edge's capability spec
+enum class MeoCap : uint8_t {
+    Generic = 0,
+    Switch = 1,
+    Brightness = 2,
+    Hue = 3,
+    Saturation = 4,
+    Temperature = 5,
+    Humidity = 6,
+};

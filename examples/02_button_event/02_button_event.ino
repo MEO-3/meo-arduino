@@ -1,18 +1,19 @@
-// Send a "button" event to the edge on every press.
+// Send an event to the edge on every button press.
 //
-// "button" has no handlers: the edge can read its last value (1 after the
+// The cap has no handlers: the edge can read its last value (1 after the
 // first press, 0 before), and a write is rejected as not supported.
 
 #include <Meo3.h>
 
 const int buttonPin = 4;
 
-MeoDevice meo("Classroom Button");
+MeoDevice meo;
 
 void setup() {
   pinMode(buttonPin, INPUT_PULLUP);
-  meo.addCap("button", MEO_CAP_GENERIC);
-  meo.begin();
+  meo.withModel("Classroom Button")
+     .withCap(MeoCap::Generic)
+     .begin();
 }
 
 void loop() {
@@ -21,7 +22,7 @@ void loop() {
   static int lastButton = HIGH;
   int button = digitalRead(buttonPin);
   if (button == LOW && lastButton == HIGH) {
-    meo.sendEvent("button", 1);
+    meo.sendEvent(0, 1);
   }
   lastButton = button;
 }

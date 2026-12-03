@@ -4,14 +4,15 @@
 
 # Datatypes (Classes, Structs, Enums, Typedefs)
 MeoDevice	KEYWORD1
+MeoCap	KEYWORD1
 
 # Methods and Functions
-setDeviceInfo	KEYWORD2
-setFirmwareVersion	KEYWORD2
-addCap	KEYWORD2
+withModel	KEYWORD2
+withFwVersion	KEYWORD2
+withCap	KEYWORD2
+withWifi	KEYWORD2
+withBroker	KEYWORD2
 sendEvent	KEYWORD2
-beginWifi	KEYWORD2
-setBroker	KEYWORD2
 begin	KEYWORD2
 loop	KEYWORD2
 isProvisioned	KEYWORD2
