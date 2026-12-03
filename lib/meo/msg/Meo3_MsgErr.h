@@ -1,6 +1,6 @@
 #pragma once
 
-// Error codes sent in error replies; see the edge's specs__edge_mqtt.md
+// Error codes sent in error replies; see specs__device_mqtt.md in the meo repo
 
 #define MEO_ERR_BAD_REQUEST 1
 #define MEO_ERR_UNKNOWN_CAP 2
