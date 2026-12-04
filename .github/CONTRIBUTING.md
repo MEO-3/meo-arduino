@@ -11,7 +11,7 @@ This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four 
   - `mqtt/` — MQTT transport wrapper (`MeoMqttClient`)
   - `msg/` — property and action tables, JSON messages over MQTT and error codes (`MeoMsg`, `Meo3_MsgErr.h`)
   - `storage/` — persisted Wi-Fi credentials (`MeoStorage`)
-- `src/<project>/main.cpp` — dev sketches (`devkit-test`, `thingcube`), one PlatformIO env each
+- `src/<project>/main.cpp` — dev sketches (`thingcube`, `thingbot`), one PlatformIO env each
 - `examples/` — sketches shipped with the library for end users
 - `docs/specs/specs__lib_api.md` — library API
 
@@ -20,8 +20,8 @@ This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four 
 PlatformIO, targeting `esp32-c3-devkitc-02` (see `platformio.ini`):
 
 ```bash
-pio run -e devkit-test            # build
-pio run -e devkit-test -t upload  # flash
+pio run -e thingcube              # build
+pio run -e thingcube -t upload    # flash
 pio device monitor -b 115200      # serial monitor
 ```
 
