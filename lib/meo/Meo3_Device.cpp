@@ -15,9 +15,14 @@ MeoDevice &MeoDevice::withFwVersion(const char *version) {
     return *this;
 }
 
-MeoDevice &MeoDevice::withCap(MeoCap type, MeoMsg::MeoWriteHandler onWrite,
-                              MeoMsg::MeoReadHandler onRead) {
-    _msg.addCap((uint8_t)type, onWrite, onRead);
+MeoDevice &MeoDevice::withProp(MeoProp type, MeoMsg::MeoWriteHandler onWrite,
+                               MeoMsg::MeoReadHandler onRead) {
+    _msg.addProp(type, onWrite, onRead);
+    return *this;
+}
+
+MeoDevice &MeoDevice::withAct(MeoAct type, MeoMsg::MeoInvokeHandler onInvoke) {
+    _msg.addAct(type, onInvoke);
     return *this;
 }
 
@@ -33,31 +38,31 @@ MeoDevice &MeoDevice::withBroker(const char *host, uint16_t port) {
     return *this;
 }
 
-size_t MeoDevice::buildCapabilityPayload(char *out, size_t cap) const {
-    if (!out || cap == 0)
+size_t MeoDevice::buildInfoPayload(char *out, size_t size) const {
+    if (!out || size == 0)
         return 0;
 
-    int n = snprintf(out, cap, "{\"macAddr\":\"%s\",\"model\":\"%s\",\"fwVersion\":\"%s\",\"caps\":[",
-                     _deviceId.c_str(), _model, _fwVersion);
-    if (n < 0 || (size_t)n >= cap)
-        return 0;
-    size_t len = (size_t)n;
-
-    for (uint8_t i = 0; i < _msg.capCount(); ++i) {
-        int m = snprintf(out + len, cap - len, "%s%u", i == 0 ? "" : ",", _msg.capType(i));
-        if (m < 0 || len + (size_t)m >= cap)
-            return 0;
-        len += (size_t)m;
+    DynamicJsonDocument doc(1536);
+    doc["macAddr"] = _deviceId.c_str();
+    doc["model"] = _model;
+    doc["fwVersion"] = _fwVersion;
+    JsonArray props = doc.createNestedArray("props");
+    for (uint8_t i = 0; i < _msg.propCount(); ++i) {
+        JsonArray prop = props.createNestedArray();
+        prop.add(_msg.propType(i));
+        prop.add(_msg.propAccess(i));
     }
+    JsonArray acts = doc.createNestedArray("acts");
+    for (uint8_t i = 0; i < _msg.actCount(); ++i)
+        acts.add(_msg.actType(i));
 
-    int t = snprintf(out + len, cap - len, "]}");
-    if (t < 0 || len + (size_t)t >= cap)
+    if (doc.overflowed() || measureJson(doc) >= size)
         return 0;
-    return len + (size_t)t;
+    return serializeJson(doc, out, size);
 }
 
-bool MeoDevice::sendEvent(uint8_t idx, int16_t value) {
-    return _msg.sendEvent(idx, value);
+bool MeoDevice::sendNotify(uint8_t idx, int16_t value) {
+    return _msg.sendNotify(idx, value);
 }
 
 bool MeoDevice::begin() {
@@ -73,17 +78,17 @@ bool MeoDevice::begin() {
         return false;
     }
 
-    // The capability report carries the MAC, so read it first
+    // The device info report carries the MAC, so read it first
     _ensureMacIdentity();
 
     // 512 B is the BLE attribute max; an oversized report is served empty, so the
-    // edge provisions the device with no caps.
-    char capPayload[513];
-    if (buildCapabilityPayload(capPayload, sizeof(capPayload)) == 0) {
-        loge("DEVICE", "Cap report over 512 B; shorten the model name");
-        capPayload[0] = '\0';
+    // edge cannot provision the device.
+    char infoPayload[513];
+    if (buildInfoPayload(infoPayload, sizeof(infoPayload)) == 0) {
+        loge("DEVICE", "Device info report over 512 B; shorten the model name");
+        infoPayload[0] = '\0';
     }
-    _prov.setCapabilities(capPayload);
+    _prov.setDeviceInfo(infoPayload);
 
     if (!_prov.begin(&_ble, &_storage, _model)) {
         loge("DEVICE", "BLE provisioning init failed");

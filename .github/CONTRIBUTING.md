@@ -5,11 +5,11 @@ This is the ESP32 firmware library that runs on MEO 3 devices. It's one of four 
 ## Repo layout
 
 - `lib/meo/` — the library itself, one subfolder per concern:
-  - `Meo3_Device.{h,cpp}` — `MeoDevice`, the main entry point (lifecycle, capability declaration)
+  - `Meo3_Device.{h,cpp}` — `MeoDevice`, the main entry point (lifecycle, property and action declaration)
   - `ble/` — thin NimBLE wrapper (`MeoBle`)
   - `provision/` — BLE provisioning GATT service and state machine (`MeoBleProvision`)
   - `mqtt/` — MQTT transport wrapper (`MeoMqttClient`)
-  - `msg/` — cap table, 4-byte device frame and error codes (`MeoMsg`, `Meo3_MsgErr.h`)
+  - `msg/` — property and action tables, JSON messages over MQTT and error codes (`MeoMsg`, `Meo3_MsgErr.h`)
   - `storage/` — persisted Wi-Fi credentials (`MeoStorage`)
 - `src/<project>/main.cpp` — dev sketches (`devkit-test`, `thingcube`), one PlatformIO env each
 - `examples/` — sketches shipped with the library for end users

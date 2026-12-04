@@ -12,16 +12,16 @@
 #define CH_UUID_DEVICE_MAC "7f5a0001-0f23-4b6a-9f5e-3c2a9f7e0100"
 #define CH_UUID_NETWORK_CONFIG "7f5a0002-0f23-4b6a-9f5e-3c2a9f7e0100"
 #define CH_UUID_PROVISION_STATUS "7f5a0003-0f23-4b6a-9f5e-3c2a9f7e0100"
-#define CH_UUID_DEVICE_CAPABILITIES "7f5a0004-0f23-4b6a-9f5e-3c2a9f7e0100"
+#define CH_UUID_DEVICE_INFO "7f5a0004-0f23-4b6a-9f5e-3c2a9f7e0100"
 
 class MeoBleProvision {
   public:
     MeoBleProvision() = default;
     bool begin(MeoBle *ble, MeoStorage *storage, const char *deviceName);
 
-    // Set the capability report served over the read-only capability
+    // Set the device info report served over the read-only device info
     // characteristic. Call before begin(). The string is copied.
-    void setCapabilities(const char *payload);
+    void setDeviceInfo(const char *payload);
 
     // Start/stop advertising through base BLE
     void startAdvertising();
@@ -38,7 +38,7 @@ class MeoBleProvision {
 
     std::string _deviceName;
     std::string _macAddress;
-    std::string _capabilities;
+    std::string _deviceInfo;
     std::string _pendingSsid;
     std::string _pendingPassword;
 
@@ -46,7 +46,7 @@ class MeoBleProvision {
     NimBLECharacteristic *_chMac = nullptr;
     NimBLECharacteristic *_chWifiConfig = nullptr;
     NimBLECharacteristic *_chStatus = nullptr;
-    NimBLECharacteristic *_chCapabilities = nullptr;
+    NimBLECharacteristic *_chDeviceInfo = nullptr;
 
     char _statusBuf[96] = {0};
     bool _wifiConfigPending = false;

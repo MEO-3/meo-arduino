@@ -7,7 +7,7 @@
 
 MeoDevice meo;
 
-// Cap indexes, in withCap() order
+// Prop indexes, in withProp() order
 enum {
     MOTOR_1,
     SERVO_1 = MOTOR_1 + MOTOR_COUNT,
@@ -15,8 +15,7 @@ enum {
     LED_1,
     BUTTON = LED_1 + LED_COUNT,
     TEMP,
-    HUMID,
-    BEEP
+    HUMID
 };
 
 // Write handlers are plain function pointers, so each motor, servo and LED gets its own instance.
@@ -32,11 +31,8 @@ template <uint8_t I> static bool writeLed(int16_t v) {
     return pcaLed(I, v);
 }
 
-// Trigger: 1 fires one beep at the buzzer's volume.
-static bool writeBeep(int16_t v) {
-    if (v != 1) {
-        return false;
-    }
+// Identify: one beep at the buzzer's volume.
+static bool identify(int16_t) {
     pcaBeep();
     return true;
 }
@@ -79,7 +75,7 @@ static int16_t pollButton() {
 static void stopMotors() {
     for (uint8_t i = 0; i < MOTOR_COUNT; ++i) {
         pcaMotor(i, 0);
-        meo.sendEvent(MOTOR_1 + i, 0); // offline, so this only resets the value a read returns
+        meo.sendNotify(MOTOR_1 + i, 0); // offline, so this only resets the value a read returns
     }
 }
 
@@ -96,26 +92,26 @@ void setup() {
     Serial.begin(115200);
     delay(500); // let USB CDC enumerate before the first print
 
-    // Must happen before begin(): the BLE capability characteristic is built
+    // Must happen before begin(): the BLE device info characteristic is built
     // from the declared set.
     meo.withModel("ThingBot")
         .withFwVersion("1.0.0")
-        .withCap(MeoCap::Speed, writeMotor<0>)
-        .withCap(MeoCap::Speed, writeMotor<1>)
-        .withCap(MeoCap::Speed, writeMotor<2>)
-        .withCap(MeoCap::Speed, writeMotor<3>)
-        .withCap(MeoCap::Angle, writeServo<0>)
-        .withCap(MeoCap::Angle, writeServo<1>)
-        .withCap(MeoCap::Angle, writeServo<2>)
-        .withCap(MeoCap::Angle, writeServo<3>)
-        .withCap(MeoCap::Angle, writeServo<4>)
-        .withCap(MeoCap::Volume, pcaBuzzer)
-        .withCap(MeoCap::Brightness, writeLed<0>)
-        .withCap(MeoCap::Brightness, writeLed<1>)
-        .withCap(MeoCap::Button)
-        .withCap(MeoCap::Temperature, nullptr, readTemp)
-        .withCap(MeoCap::Humidity, nullptr, readHumid)
-        .withCap(MeoCap::Trigger, writeBeep);
+        .withProp(MeoProp::Speed, writeMotor<0>)
+        .withProp(MeoProp::Speed, writeMotor<1>)
+        .withProp(MeoProp::Speed, writeMotor<2>)
+        .withProp(MeoProp::Speed, writeMotor<3>)
+        .withProp(MeoProp::Angle, writeServo<0>)
+        .withProp(MeoProp::Angle, writeServo<1>)
+        .withProp(MeoProp::Angle, writeServo<2>)
+        .withProp(MeoProp::Angle, writeServo<3>)
+        .withProp(MeoProp::Angle, writeServo<4>)
+        .withProp(MeoProp::Volume, pcaBuzzer)
+        .withProp(MeoProp::Brightness, writeLed<0>)
+        .withProp(MeoProp::Brightness, writeLed<1>)
+        .withProp(MeoProp::Button)
+        .withProp(MeoProp::Temperature, nullptr, readTemp)
+        .withProp(MeoProp::Humidity, nullptr, readHumid)
+        .withAct(MeoAct::Identify, identify);
 
     pcaBegin();
     pinMode(SW_PIN, INPUT_PULLUP);
@@ -155,7 +151,7 @@ void loop() {
     // A gesture made while offline is dropped rather than replayed late.
     int16_t gesture = pollButton();
     if (gesture != 0) {
-        meo.sendEvent(BUTTON, gesture);
+        meo.sendNotify(BUTTON, gesture);
     }
 
     static unsigned long last = 0;
@@ -174,10 +170,10 @@ void loop() {
     static float pushedT = NAN, pushedH = NAN;
     float t = dhtTemperature();
     float h = dhtHumidity();
-    if (t != pushedT && meo.sendEvent(TEMP, (int16_t)lroundf(t * 100))) {
+    if (t != pushedT && meo.sendNotify(TEMP, (int16_t)lroundf(t * 100))) {
         pushedT = t;
     }
-    if (h != pushedH && meo.sendEvent(HUMID, (int16_t)lroundf(h * 100))) {
+    if (h != pushedH && meo.sendNotify(HUMID, (int16_t)lroundf(h * 100))) {
         pushedH = h;
     }
 }

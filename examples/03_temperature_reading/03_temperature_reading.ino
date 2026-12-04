@@ -13,7 +13,7 @@ static int16_t readTemperature() {
 
 void setup() {
   meo.withModel("Temperature Sensor")
-     .withCap(MeoCap::Temperature, nullptr, readTemperature)
+     .withProp(MeoProp::Temperature, nullptr, readTemperature)
      .begin();
 }
 
@@ -23,6 +23,6 @@ void loop() {
   static unsigned long last = 0;
   if (millis() - last > 5000) {
     last = millis();
-    meo.sendEvent(0, readTemperature());
+    meo.sendNotify(0, readTemperature());
   }
 }

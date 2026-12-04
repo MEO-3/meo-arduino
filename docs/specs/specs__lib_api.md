@@ -16,11 +16,14 @@ MeoDevice meo;
 
 void setup() {
     meo.withModel("Weather Station")
-       .withCap(MeoCap::Temperature, nullptr, readTemp)
+       .withProp(MeoProp::Temperature, nullptr, readTemp)
+       .withProp(MeoProp::Button)
+       .withAct(MeoAct::Identify, blink)
        .begin();
 }
 
-// meo.sendEvent(0, 2345);
+// meo.sendNotify(0, 2345);  // temperature changed
+// meo.sendNotify(1, 2);     // button double press
 ```
 
 ## Device info
@@ -30,24 +33,35 @@ void setup() {
 | `withModel(model)` | Sets the reported model, default `"MEO Device"` |
 | `withFwVersion(version)` | Sets the reported firmware version, default `"0.0.0"` |
 
-## Capabilities
+## Properties
 
-`withCap(type, onWrite = nullptr, onRead = nullptr)` declares a cap. A rejected cap is logged and skipped.
+`withProp(type, onWrite = nullptr, onRead = nullptr)` declares a property. A rejected property is logged and skipped.
 
 | Param | Rule |
 |-------|------|
-| `type` | `MeoCap::*` from `Meo3_CapType.h`; `MeoCap::Generic` if none fits. Types may repeat |
-| `onWrite` | `bool fn(int16_t value)`; returning `false` replies `MEO_ERR_HANDLE_FAILED`. Without it, writes reply `MEO_ERR_OP_NOT_SUPPORTED` |
-| `onRead` | `int16_t fn()`. Without it, reads return the last value written or sent (`0` after boot) |
+| `type` | `MeoProp::*`; `MeoProp::Generic` if none fits. Types may repeat |
+| `onWrite` | `bool fn(int16_t value)`; returning `false` replies `MEO_ERR_HANDLE_FAILED`. Without it, writes reply `MEO_ERR_OP_NOT_SUPPORTED`. Rejected if the type has no write access |
+| `onRead` | `int16_t fn()`. Without it, reads return the last value written or sent (`0` after boot). Rejected if the type has no read access |
 
-- At most 16 caps, and the capability report must fit 512 bytes.
-- A cap's index is its declaration order (`0`, `1`, …). With several caps, name the indexes with an `enum` in the same order.
+The declared access is the type's access, without write when `onWrite` is unset, e.g. `7` for a switch with `onWrite`, `5` without, `4` for a button.
+
+`sendNotify(idx, value)` → `bool` pushes the value of the property at that index to the edge and, if it has read access, makes it the value reads return. Returns `false` while offline or for an undeclared index.
+
+## Actions
+
+`withAct(type, onInvoke)` declares an action. A rejected action is logged and skipped.
+
+| Param | Rule |
+|-------|------|
+| `type` | `MeoAct::*`. Types may repeat |
+| `onInvoke` | `bool fn(int16_t value)`, required; `value` is `0` when the edge sends none. Returning `false` replies `MEO_ERR_HANDLE_FAILED` |
+
+## Declaration rules
+
+- At most 16 properties and actions in total, and the declaration report must fit 512 bytes.
+- Properties and actions are indexed separately, each in declaration order (`0`, `1`, …). With several of one kind, name the indexes with an `enum` in the same order.
 - Values are `int16`; scale decimals by 100 (23.45 → `2345`).
-- Changing the cap list requires re-provisioning.
-
-## Events
-
-`sendEvent(idx, value)` → `bool` pushes the value of the cap at that index to the edge and makes it the value reads return. Returns `false` while offline or for an undeclared index.
+- Changing any declaration requires re-provisioning.
 
 ## Status
 

@@ -27,8 +27,8 @@ void MeoBleProvision::setProvisionState(const char *state) {
     _setStatusJson(state ? state : "received");
 }
 
-void MeoBleProvision::setCapabilities(const char *payload) {
-    _capabilities = payload ? payload : "";
+void MeoBleProvision::setDeviceInfo(const char *payload) {
+    _deviceInfo = payload ? payload : "";
 }
 
 bool MeoBleProvision::_createServiceAndCharacteristics() {
@@ -41,10 +41,10 @@ bool MeoBleProvision::_createServiceAndCharacteristics() {
         _ble->createCharacteristic(_svc, CH_UUID_NETWORK_CONFIG, NIMBLE_PROPERTY::WRITE);
     _chStatus = _ble->createCharacteristic(_svc, CH_UUID_PROVISION_STATUS,
                                            NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
-    _chCapabilities =
-        _ble->createCharacteristic(_svc, CH_UUID_DEVICE_CAPABILITIES, NIMBLE_PROPERTY::READ);
+    _chDeviceInfo =
+        _ble->createCharacteristic(_svc, CH_UUID_DEVICE_INFO, NIMBLE_PROPERTY::READ);
 
-    return _chMac && _chWifiConfig && _chStatus && _chCapabilities;
+    return _chMac && _chWifiConfig && _chStatus && _chDeviceInfo;
 }
 
 void MeoBleProvision::_bindWriteHandlers() {
@@ -70,8 +70,8 @@ void MeoBleProvision::loop() {
 void MeoBleProvision::_loadInitialValues() {
     if (_chMac)
         _chMac->setValue(_macAddress);
-    if (_chCapabilities)
-        _chCapabilities->setValue(_capabilities);
+    if (_chDeviceInfo)
+        _chDeviceInfo->setValue(_deviceInfo);
 }
 
 void MeoBleProvision::_connectPendingWifi() {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Meo3_CapType.h"
+#include "Meo3_Types.h"
 #include "Meo3_Logger.h"
 #include <Arduino.h>
 #include <WiFi.h>
@@ -20,12 +20,17 @@ class MeoDevice {
     // Firmware version reported to the edge (default "0.0.0")
     MeoDevice &withFwVersion(const char *version);
 
-    // Declare a cap before begin(); its index is the declaration order. Either handler may be
-    // null: a read without one answers the last value written or sent (0 after boot), a write
-    // without one replies MEO_ERR_OP_NOT_SUPPORTED. Changing the caps after provisioning
-    // requires re-provisioning.
-    MeoDevice &withCap(MeoCap type, MeoMsg::MeoWriteHandler onWrite = nullptr,
-                       MeoMsg::MeoReadHandler onRead = nullptr);
+    // Declare a property before begin(); its index is its order among the properties. Either
+    // handler may be null: a read without one answers the last value written or sent (0 after
+    // boot), a write without one replies MEO_ERR_OP_NOT_SUPPORTED. A handler the type does not
+    // allow rejects the property. Changing the declarations after provisioning requires
+    // re-provisioning.
+    MeoDevice &withProp(MeoProp type, MeoMsg::MeoWriteHandler onWrite = nullptr,
+                        MeoMsg::MeoReadHandler onRead = nullptr);
+
+    // Declare an action before begin(); its index is its order among the actions. onInvoke gets
+    // the edge's argument, 0 when it sends none.
+    MeoDevice &withAct(MeoAct type, MeoMsg::MeoInvokeHandler onInvoke);
 
     // Wi-Fi credentials that bypass BLE provisioning (development)
     MeoDevice &withWifi(const char *ssid, const char *pass);
@@ -33,13 +38,14 @@ class MeoDevice {
     // MQTT broker that overrides the provisioned one (development)
     MeoDevice &withBroker(const char *host, uint16_t port = 1883);
 
-    // Serialize the {"macAddr","model","fwVersion","caps":[...]} report served over the BLE
-    // capability characteristic into out. Returns length, or 0 if out is too small.
-    size_t buildCapabilityPayload(char *out, size_t cap) const;
+    // Serialize the {"macAddr","model","fwVersion","props":[[type,access],...],"acts":[...]}
+    // report served over the BLE device info characteristic into out. Returns length, or 0 if
+    // out is too small.
+    size_t buildInfoPayload(char *out, size_t size) const;
 
-    // Publish the value of the cap at this index. Values are int16; send decimals scaled x100
-    // (23.45 -> 2345). Returns false while offline or for an undeclared index.
-    bool sendEvent(uint8_t idx, int16_t value);
+    // Publish the value of the property at this index. Values are int16; send decimals scaled
+    // x100 (23.45 -> 2345). Returns false while offline or for an undeclared index.
+    bool sendNotify(uint8_t idx, int16_t value);
 
     // Lifecycle
     bool begin(); // Init storage, BLE, provisioning service; connect if already provisioned
