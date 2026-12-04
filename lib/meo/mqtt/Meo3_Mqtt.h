@@ -21,16 +21,13 @@ class MeoMqttClient {
     // Configure broker host and port
     void configure(const char *host, uint16_t port = 1883);
 
-    // Set device credentials (used as username/password)
-    void setCredentials(const char *deviceId, const char *transmitKey);
+    // Set the MQTT client id
+    void setClientId(const char *deviceId);
 
     // Optional: tune internal buffers/timeouts
     void setBufferSize(uint16_t bytes);      // default 1024
     void setKeepAlive(uint16_t seconds);     // default 15
     void setSocketTimeout(uint16_t seconds); // default 15
-
-    // Optional Last Will
-    void setWill(const char *topic, const char *payload, uint8_t qos = 0, bool retain = true);
 
     // Connect to broker; returns true on success
     bool connect();
@@ -63,12 +60,6 @@ class MeoMqttClient {
     const char *_host = nullptr;
     uint16_t _port = 1883;
     const char *_deviceId = nullptr;
-    const char *_txKey = nullptr;
-
-    const char *_willTopic = nullptr;
-    const char *_willPayload = nullptr;
-    uint8_t _willQos = 0;
-    bool _willRetain = true;
 
     WiFiClient _wifiClient;
     PubSubClient _mqtt;

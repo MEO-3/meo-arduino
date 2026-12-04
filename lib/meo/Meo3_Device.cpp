@@ -153,7 +153,7 @@ void MeoDevice::_startMsg() {
         port = _storage.loadShort("mq_port", storedPort) ? (uint16_t)storedPort : 1883;
     }
     _mqtt.configure(host, port);
-    _mqtt.setCredentials(_deviceId.c_str(), nullptr); // MAC as MQTT client id; no auth yet
+    _mqtt.setClientId(_deviceId.c_str()); // MAC as MQTT client id
     if (!_msg.begin(&_mqtt, _deviceId.c_str())) {
         loge("DEVICE", "Messaging init failed");
         return;

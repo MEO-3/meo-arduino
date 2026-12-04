@@ -54,10 +54,9 @@ void MeoMqttClient::configure(const char *host, uint16_t port) {
     logd("MQTT", "Configured broker %s:%u", host ? host : "", port);
 }
 
-void MeoMqttClient::setCredentials(const char *deviceId, const char *transmitKey) {
+void MeoMqttClient::setClientId(const char *deviceId) {
     _deviceId = deviceId;
-    _txKey = transmitKey;
-    logd("MQTT", "Credentials set: deviceId=%s", deviceId ? deviceId : "");
+    logd("MQTT", "Client id set: deviceId=%s", deviceId ? deviceId : "");
 }
 
 void MeoMqttClient::setBufferSize(uint16_t bytes) {
@@ -70,13 +69,6 @@ void MeoMqttClient::setSocketTimeout(uint16_t seconds) {
     _mqtt.setSocketTimeout(seconds);
 }
 
-void MeoMqttClient::setWill(const char *topic, const char *payload, uint8_t qos, bool retain) {
-    _willTopic = topic;
-    _willPayload = payload;
-    _willQos = qos;
-    _willRetain = retain;
-}
-
 bool MeoMqttClient::connect() {
     if (WiFi.status() != WL_CONNECTED) {
         loge("MQTT", "WiFi not connected");
@@ -85,26 +77,7 @@ bool MeoMqttClient::connect() {
     if (_mqtt.connected())
         return true;
 
-    const char *clientIdCStr = _deviceId;
-
-    bool connected = false;
-    if (_willTopic) {
-        if (_txKey && _txKey[0]) {
-            connected = _mqtt.connect(clientIdCStr, "edgemqtt", _txKey, _willTopic, _willQos,
-                                      _willRetain, _willPayload);
-        } else {
-            connected =
-                _mqtt.connect(clientIdCStr, _willTopic, _willQos, _willRetain, _willPayload);
-        }
-    } else {
-        if (_txKey && _txKey[0]) {
-            connected = _mqtt.connect(clientIdCStr, "edgemqtt", _txKey);
-        } else {
-            connected = _mqtt.connect(clientIdCStr);
-        }
-    }
-
-    if (!connected) {
+    if (!_mqtt.connect(_deviceId)) {
         loge("MQTT", "Connect failed");
         return false;
     }
